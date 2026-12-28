@@ -1,0 +1,34 @@
+name: Build APK (debug, cài thử)
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # Giữ cùng khóa ký debug giữa các lần build để cài đè được bản cũ (cache hết hạn sau 7 ngày không dùng)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: meditation-debug-keystore-v1
+      - run: python3 tools/gen_sounds.py
+      - run: npm install
+      - run: npm run prep
+      - run: npx cap add android
+      - name: Chuẩn bị project Android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: bash tools/prepare-android.sh
+      - run: npm run apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meditation-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
