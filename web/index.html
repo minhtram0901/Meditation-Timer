@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meditation Timer</title>
+<style>
+:root{--bg:#eef1e6;--card:#f7f4ea;--text:#34483b;--muted:#6f7f6d;--acc:#6f8f72;--accd:#55745a;--line:#d3dccb;--err:#a4553f;
+box-sizing:border-box;padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c2420;--card:#26302a;--text:#e4eadf;--muted:#97a896;--acc:#7fa383;--accd:#a9c9ad;--line:#35423a;--err:#e08f78}}
+:root[data-theme="dark"]{--bg:#1c2420;--card:#26302a;--text:#e4eadf;--muted:#97a896;--acc:#7fa383;--accd:#a9c9ad;--line:#35423a;--err:#e08f78}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.screen{display:none;width:100%;max-width:420px;text-align:center}.screen.on{display:block}
+h1{font-weight:300;letter-spacing:.08em;margin:0 0 4px;font-size:1.8rem}h2{font-weight:300;line-height:1.4;margin-bottom:32px}
+.sub{color:var(--muted);margin:0 0 24px}
+label{display:block;text-align:left;margin-bottom:14px;font-size:.95rem}label span{color:var(--muted);font-size:.8rem}
+input[type=number],select{width:100%;margin-top:6px;padding:13px 16px;font-size:1.1rem;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text)}
+input:focus,select:focus{outline:2px solid var(--acc)}
+.row{display:flex;gap:12px;align-items:flex-end}.row>label{flex:1;margin:0}
+.total{color:var(--muted);margin:14px 0}
+.snd{display:flex;align-items:center;gap:16px;margin:12px 0 8px}.snd label{margin:0;white-space:nowrap}.snd input{flex:1;accent-color:var(--acc)}
+.err{color:var(--err);min-height:1.2em;margin:4px 0 10px;font-size:.9rem}
+.hint{color:var(--muted);font-size:.75rem;margin-top:18px}
+button{font:inherit;letter-spacing:.12em;padding:15px 26px;border-radius:999px;border:1px solid var(--acc);background:var(--card);color:var(--accd);cursor:pointer}
+button.p{width:100%;background:var(--acc);color:#fff;font-size:1.1rem}button.g{background:transparent}button:active{transform:scale(.98)}
+.pv{padding:13px 18px;letter-spacing:0}
+.sl{font-size:1.1rem;margin:0}.st{letter-spacing:.3em;color:var(--accd);margin:6px 0 14px;font-size:.9rem}
+.tm{font-size:5.5rem;font-weight:200;font-variant-numeric:tabular-nums;line-height:1.1}.nx{color:var(--muted);min-height:1.4em}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:24px 0 30px}#fill{height:100%;width:0;background:var(--acc);border-radius:99px}
+.ctl{display:flex;gap:12px}.ctl button{flex:1}
+.tree{margin:0 auto 4px;max-width:300px}.tree svg{width:100%;height:auto;display:block}
+.tstat{color:var(--muted);font-size:.85rem;margin:0 0 18px;line-height:1.5}.tstat b{color:var(--text);font-weight:600}
+.pg{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px auto 8px;max-width:240px}.pg i{display:block;height:100%;background:var(--acc)}
+.bk{margin-top:18px;text-align:left}.bk summary{color:var(--muted);font-size:.85rem;cursor:pointer}
+.bk textarea{width:100%;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:.8rem;word-break:break-all}
+.bm{color:var(--muted);font-size:.8rem;min-height:1.2em;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<section id="cfg" class="screen on">
+  <h1>Meditation Timer</h1><p class="sub">Breathe. Be still.</p>
+  <div id="tree1" class="tree"></div><p id="tstat" class="tstat"></p>
+  <label>Meditation Duration <span>phút</span><input id="dur" type="number" inputmode="decimal" min="0.1" max="180" step="any"></label>
+  <label>Number of Sessions <span>lần</span><input id="ses" type="number" inputmode="numeric" min="1" max="20" step="1"></label>
+  <label>Interval Between Sessions <span>phút</span><input id="int" type="number" inputmode="decimal" min="0" max="60" step="any"></label>
+  <div class="row"><label>Tiếng chuông<select id="bell"></select></label><button id="pv" class="pv" aria-label="Nghe thử">▶ Nghe thử</button></div>
+  <p id="tot" class="total"></p>
+  <div class="snd"><label><input type="checkbox" id="snd"> Chuông</label><input id="vol" type="range" min="0" max="1" step="0.05" aria-label="Âm lượng"></div>
+  <p id="err" class="err" role="alert"></p>
+  <button id="start" class="p">START</button>
+  <p class="hint">Hãy để màn hình sáng khi thiền. Khi khóa màn hình, trình duyệt Android có thể làm chuông bị trễ.</p>
+  <details class="bk"><summary>Sao lưu / khôi phục nhật ký</summary>
+    <textarea id="bk" rows="3" placeholder="Mã sao lưu hiện ở đây. Để khôi phục, dán mã vào đây rồi bấm NHẬP." spellcheck="false" autocomplete="off"></textarea>
+    <div class="ctl"><button id="bkx" class="g">XUẤT</button><button id="bki" class="g">NHẬP</button></div>
+    <p id="bkm" class="bm"></p>
+  </details>
+</section>
+<section id="run" class="screen">
+  <p id="sl" class="sl"></p><p id="st" class="st"></p><div id="tm" class="tm">00:00</div><p id="nx" class="nx"></p>
+  <div class="bar"><div id="fill"></div></div>
+  <div class="ctl"><button id="pause">PAUSE</button><button id="stop" class="g">STOP</button></div>
+</section>
+<section id="done" class="screen">
+  <h2>Your meditation practice is complete. Well done!</h2>
+  <div id="tree2" class="tree"></div><p id="tmsg" class="tstat"></p><button id="back" class="p">BACK</button>
+</section>
+</main>
+<script src="native.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (i) => document.getElementById(i), KEY = 'meditation-config-v2', GAP = 6;
+// Trong app Android (Capacitor): chuông do báo thức hệ thống phát, không dùng Web Audio
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+/* Bộ chuông: f = tần số gốc (Hz); p = họa âm [tỉ lệ, biên độ, thời gian tắt (s)] */
+const BELLS = {
+  bowl:   { n: 'Singing Bowl (bát hát)',  f: 440, p: [[1,1,9],[2.76,.45,5],[5.4,.2,3],[8.93,.08,1.8]] },
+  temple: { n: 'Temple Bell (chuông chùa)', f: 262, p: [[1,1,10],[2,.6,7],[3,.4,5],[4.2,.25,3],[5.4,.12,2]] },
+  chime:  { n: 'Crystal Chime (chuông gió)', f: 880, p: [[1,1,6],[2.4,.5,4],[4.1,.3,2.5],[6.3,.15,1.5]] },
+  gong:   { n: 'Soft Gong (cồng nhẹ)',     f: 165, p: [[1,1,11],[1.5,.6,8],[2.3,.4,6],[3.7,.25,4]] },
+};
+// Giai điệu từng loại chuông: [hệ số tần số, độ trễ giây]
+const PAT = { start: [[1,0]], end: [[.75,0]], next: [[1,0],[1.26,2.2]], complete: [[.75,0],[1,2.2],[1.26,4.4]] };
+
+let cfg = { duration: 5, sessions: 3, interval: 2, volume: .7, sound: true, bell: 'bowl' };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (!BELLS[cfg.bell]) cfg.bell = 'bowl';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+let S = null, timer = null, wake = null, pv = null;
+
+const show = (id) => document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+
+/* ---------- Âm thanh ---------- */
+function strike(ctx, dest, nodes, t, freq, pr) {
+  pr.p.forEach(([r, a, dec]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq * r;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.linearRampToValueAtTime(a * .35, t + .03);       // vào nhẹ, không giật mình
+    g.gain.exponentialRampToValueAtTime(.0001, t + dec);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dec + .1); nodes.push(o);
+  });
+}
+const ring = (ctx, dest, nodes, pr, type, t) => PAT[type].forEach(([k, d]) => strike(ctx, dest, nodes, t + d, pr.f * k, pr));
+const stopNodes = (s) => { s.nodes.forEach((o) => { try { o.stop(); } catch (e) {} }); s.nodes = []; };
+
+function preview() {
+  if (pv) { try { pv.close(); } catch (e) {} }
+  const ctx = pv = new (window.AudioContext || window.webkitAudioContext)(), m = ctx.createGain();
+  m.gain.value = cfg.volume || .7; m.connect(ctx.destination);
+  ring(ctx, m, [], BELLS[cfg.bell], 'next', ctx.currentTime + .05);
+  setTimeout(() => { try { ctx.close(); } catch (e) {} }, 12000);
+}
+
+// Lập lịch mọi chuông chưa phát trên đồng hồ âm thanh (không phụ thuộc setTimeout)
+function sched(s, from) {
+  const now = s.ctx.currentTime; s.off = now + .1 - from;
+  for (const b of s.bells) {
+    if (b.fired) continue;
+    if (b.at < from - .05) { if (from - b.at < 30) ring(s.ctx, s.master, s.nodes, s.pr, b.type, now + .1); b.fired = true; }
+    else ring(s.ctx, s.master, s.nodes, s.pr, b.type, s.off + b.at);
+  }
+}
+const vol = () => { if (S) S.master.gain.value = cfg.sound ? cfg.volume : 0; };
+
+// Âm thanh gần như im lặng lặp vô hạn: giúp trình duyệt coi trang là đang phát media khi nền
+function keepUrl() {
+  const R = 8000, n = R, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, R, true); v.setUint32(28, R * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i % 2 ? 1 : -1, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function teardown(s) {
+  stopNodes(s);
+  try { s.audio.pause(); URL.revokeObjectURL(s.url); } catch (e) {}
+  try { s.ctx.close(); } catch (e) {}
+}
+async function lock() { try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function unlock() { try { wake && wake.release(); } catch (e) {} wake = null; }
+
+/* ---------- Timeline ---------- */
+const el = (s) => s.paused ? s.pe : (Date.now() - s.t0) / 1000;
+function build(v) {
+  const d = v.duration * 60, g = v.interval * 60, n = v.sessions, ph = [], bells = []; let t = 0;
+  for (let k = 1; k <= n; k++) {
+    ph.push({ kind: 'med', k, end: t + d });
+    bells.push({ at: t, type: k === 1 ? 'start' : 'next' });
+    t += d; bells.push({ at: t, type: 'end' });
+    if (k < n && g > 0) { t += g; ph.push({ kind: 'rest', k: k + 1, end: t }); }   // không nghỉ sau lần cuối
+  }
+  bells.push({ at: t + GAP, type: 'complete' });
+  return { ph, bells, total: t, doneAt: t + GAP, n };
+}
+
+/* ---------- Điều khiển ---------- */
+function readForm() {
+  const d = parseFloat($('dur').value), n = parseInt($('ses').value, 10), i = parseFloat($('int').value);
+  const e = !(d >= .1 && d <= 180) ? 'Thời gian thiền: 0.1 – 180 phút.' : !(n >= 1 && n <= 20) ? 'Số lần thiền: 1 – 20.' : !(i >= 0 && i <= 60) ? 'Thời gian nghỉ: 0 – 60 phút.' : '';
+  $('err').textContent = e;
+  return e ? null : { duration: d, sessions: n, interval: i };
+}
+function total() {
+  const d = parseFloat($('dur').value), n = parseInt($('ses').value, 10), i = parseFloat($('int').value);
+  $('tot').textContent = d > 0 && n >= 1 && i >= 0 ? 'Tổng thời gian: ' + Math.round((d * n + i * (n - 1)) * 10) / 10 + ' phút' : '';
+}
+function start() {
+  if (S) return;                                   // chặn START nhiều lần
+  const v = readForm(); if (!v) return;
+  Object.assign(cfg, v); save();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), master = ctx.createGain(), audio = new Audio();
+  master.connect(ctx.destination);
+  audio.src = keepUrl(); audio.loop = true; audio.volume = .05; audio.play().catch(() => {});
+  S = Object.assign(build(v), { ctx, master, audio, url: audio.src, nodes: [], off: 0, pr: BELLS[cfg.bell], t0: Date.now(), paused: false, pe: 0 });
+  ctx.resume().catch(() => {}); vol(); if (NATIVE) Native.schedule(S, 0, cfg.sound, cfg.bell); else sched(S, 0); lock();
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Meditation in progress', artist: 'Meditation Timer' });
+    navigator.mediaSession.setActionHandler('play', resume); navigator.mediaSession.setActionHandler('pause', pause); navigator.mediaSession.setActionHandler('stop', stop);
+  } catch (e) {}
+  show('run'); $('pause').textContent = 'PAUSE'; timer = setInterval(tick, 250); tick();
+}
+function pause() {
+  const s = S; if (!s || s.paused) return;
+  s.pe = el(s); s.paused = true; s.ctx.suspend(); s.audio.pause();   // lưu đúng thời gian còn lại
+  if (NATIVE) Native.cancel();
+  $('pause').textContent = 'RESUME'; render(s, s.pe);
+}
+function resume() {
+  const s = S; if (!s || !s.paused) return;
+  s.t0 = Date.now() - s.pe * 1000; s.paused = false; s.ctx.resume().catch(() => {}); s.audio.play().catch(() => {});
+  if (NATIVE) Native.schedule(s, s.pe, cfg.sound, cfg.bell);
+  $('pause').textContent = 'PAUSE'; tick();
+}
+function stop() {
+  const s = S; if (!s) return;
+  if (el(s) >= s.ph[0].end) markDay(Date.now());   // đã xong ít nhất 1 lần thiền → tính ngày
+  if (NATIVE) Native.cancel();
+  S = null; clearInterval(timer); teardown(s); unlock(); show('cfg'); paintTree();
+}
+function finish(s) {
+  const fresh = markDay(s.t0 + s.total * 1000);   // ghi nhận ngày theo thời điểm kết thúc thật
+  S = null; clearInterval(timer); unlock(); show('done'); paintDone(fresh);
+  setTimeout(() => teardown(s), 14000);            // để chuông hoàn thành ngân hết
+}
+function tick() {
+  const s = S; if (!s) return;
+  const e = el(s);
+  if (!s.paused && !NATIVE) {
+    if (s.ctx.state === 'suspended') s.ctx.resume().catch(() => {});
+    else if (s.ctx.state === 'running') {
+      const ac = s.ctx.currentTime;
+      for (const b of s.bells) if (!b.fired && ac >= s.off + b.at) b.fired = true;
+      if ((ac - s.off) - e < -1.5) { stopNodes(s); sched(s, e); }   // đồng hồ audio bị treo nền → lập lịch lại
+    }
+  }
+  if (e >= s.doneAt) return finish(s);
+  render(s, e);
+}
+const mmss = (x) => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+function render(s, e) {
+  const closing = e >= s.total, p = s.ph.find((q) => e < q.end) || s.ph[s.ph.length - 1];
+  $('tm').textContent = mmss(Math.ceil((closing ? 0 : Math.max(0, p.end - e)) - 1e-6));
+  $('fill').style.width = Math.min(100, e / s.total * 100) + '%';
+  if (closing) { $('st').textContent = 'CLOSING'; $('sl').textContent = 'Session ' + s.n + ' / ' + s.n; $('nx').textContent = ''; }
+  else if (p.kind === 'med') { $('st').textContent = s.paused ? 'PAUSED' : 'MEDITATING'; $('sl').textContent = 'Session ' + p.k + ' / ' + s.n; $('nx').textContent = ''; }
+  else { $('st').textContent = s.paused ? 'PAUSED' : 'RESTING'; $('sl').textContent = 'Session ' + (p.k - 1) + ' / ' + s.n + ' complete'; $('nx').textContent = 'Next: Session ' + p.k + ' / ' + s.n; }
+}
+
+/* ---------- Theo dõi ngày thực hành & cây ---------- */
+// Mỗi ngày có thực hành: +1 điểm (tối đa GOAL = 730 ngày ≈ 2 năm → cổ thụ).
+// Mỗi ngày bỏ lỡ (không tính hôm nay): -DECAY điểm → cây nhỏ lại. Điểm được tính lại từ nhật ký ngày.
+const GOAL = 730, DECAY = 1, LKEY = 'meditation-log-v1';
+let log = []; try { log = JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) {}
+if (!Array.isArray(log)) log = [];
+const p2 = (n) => String(n).padStart(2, '0');
+const dstr = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const dnum = (s) => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+function markDay(ms) {
+  const t = dstr(ms); if (log.includes(t)) return false;
+  log.push(t); try { localStorage.setItem(LKEY, JSON.stringify(log)); } catch (e) {}
+  return true;
+}
+function growth() {
+  const days = new Set(log.map(dnum)), today = dnum(dstr(Date.now()));
+  let g = 0, first = Infinity, last = -Infinity;
+  days.forEach((d) => { first = Math.min(first, d); last = Math.max(last, d); });
+  for (let d = first; d <= today; d++) {
+    if (days.has(d)) g = Math.min(GOAL, g + 1); else if (d < today) g = Math.max(0, g - DECAY);
+  }
+  let streak = 0, d = today; if (!days.has(d)) d--; while (days.has(d)) { streak++; d--; }
+  return { g, streak, total: days.size, doneToday: days.has(today), since: days.size ? today - last : 0 };
+}
+const STAGES = [[730,'Cổ thụ'],[547,'Đại thụ'],[365,'Cây trưởng thành'],[180,'Cây non'],[90,'Cây con'],[30,'Mầm cây'],[8,'Cây mầm'],[1,'Nảy mầm'],[0,'Hạt mầm']];
+const stage = (g) => STAGES.find(([t]) => g >= t)[1];
+function rng(a) { return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// Vẽ cây bằng SVG: hạt → mầm → cây phân nhánh đệ quy; kích thước, số tầng nhánh, độ dày thân tăng theo g.
+function treeSVG(g, dry) {
+  const p = Math.min(1, g / GOAL), R = rng(7), pal = dry ? ['#c9b26b','#b59a55','#d6c27c'] : ['#7fa383','#5f8a66','#93b996'];
+  let s = '<svg viewBox="0 0 300 230" role="img" aria-label="Cây thiền">';
+  if (g >= GOAL) s += '<circle cx="150" cy="110" r="105" fill="#e8c46a" opacity=".16"/>';
+  s += '<ellipse cx="150" cy="213" rx="' + (30 + 100 * p) + '" ry="8" fill="var(--line)"/>';
+  if (g <= 0) s += '<ellipse cx="150" cy="207" rx="8" ry="5.5" fill="#8a6a45"/><ellipse cx="148" cy="205.5" rx="3" ry="1.6" fill="#b08d63"/>';
+  else if (g < 8) {
+    const h = 10 + g * 4, y = 211 - h;
+    s += '<path d="M150 211 Q' + (150 + g) + ' ' + (211 - h / 2) + ' 150 ' + y + '" stroke="#6b8f5e" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="141" cy="' + y + '" rx="' + (6 + g) + '" ry="3.6" fill="' + pal[0] + '" transform="rotate(-25 141 ' + y + ')"/>' +
+      '<ellipse cx="159" cy="' + y + '" rx="' + (6 + g) + '" ry="3.6" fill="' + pal[1] + '" transform="rotate(25 159 ' + y + ')"/>';
+  } else {
+    const D = 1 + Math.floor(5.6 * Math.pow(p, .55)), L0 = 14 + 36 * Math.sqrt(p), W0 = 1.8 + 10 * Math.pow(p, .75);
+    let br = '', lv = '';
+    const leaf = (x, y, k) => { lv += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + ((4 + 9 * Math.sqrt(p)) * k * (.75 + R() * .5)).toFixed(1) + '" fill="' + pal[Math.floor(R() * 3)] + '" opacity=".88"/>'; };
+    const grow = (x, y, a, len, w, d) => {
+      const x2 = x + Math.sin(a) * len, y2 = y - Math.cos(a) * len;
+      br += '<line x1="' + x.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke-width="' + w.toFixed(1) + '"/>';
+      if (d >= D) return leaf(x2, y2, 1);
+      if (d >= D - 2 && R() < .4) leaf(x2, y2, .6);
+      const k = d > 1 && R() < .35 ? 3 : 2;
+      for (let i = 0; i < k; i++) grow(x2, y2, a + (i - (k - 1) / 2) * (.6 + R() * .25) + (R() - .5) * .2, len * (.74 + R() * .08), w * .66, d + 1);
+    };
+    grow(150, 212, 0, L0, W0, 0);
+    if (p > .5) s += '<g stroke="#7a5a3a" stroke-width="' + (W0 * .55).toFixed(1) + '" fill="none" stroke-linecap="round"><path d="M146 211 Q128 212 112 221"/><path d="M154 211 Q172 212 188 221"/></g>';
+    s += '<g stroke="#7a5a3a" stroke-linecap="round">' + br + '</g>' + lv;
+  }
+  return s + '</svg>';
+}
+function paintTree() {
+  const r = growth(), g = r.g, dry = r.since >= 2;
+  $('tree1').innerHTML = treeSVG(g, dry);
+  $('tstat').innerHTML = '<b>' + stage(g) + '</b> · Ngày ' + g + ' / ' + GOAL + '<div class="pg"><i style="width:' + (g / GOAL * 100) + '%"></i></div>' +
+    'Chuỗi ' + r.streak + ' ngày · Tổng ' + r.total + ' ngày<br>' + (r.doneToday ? '✓ Hôm nay đã thực hành' : g > 0 && dry ? 'Cây đang héo, hãy thực hành để hồi sinh' : 'Hôm nay chưa thực hành');
+}
+function paintDone(fresh) {
+  const r = growth();
+  $('tree2').innerHTML = treeSVG(r.g, false);
+  $('tmsg').textContent = (fresh ? 'Cây của bạn lớn thêm một ngày: ' : 'Hôm nay bạn đã thực hành rồi: ') + stage(r.g) + ' (ngày ' + r.g + ' / ' + GOAL + ').';
+}
+
+/* ---------- Sao lưu nhật ký: mã văn bản ngắn (mỗi ngày = 1 bit), không cần tải file ---------- */
+const dfrom = (n) => { const d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); };
+function exportCode() {
+  const ds = [...new Set(log.map(dnum))].sort((a, b) => a - b);
+  if (!ds.length) return '';
+  const first = ds[0], n = ds[ds.length - 1] - first + 1, by = new Uint8Array(Math.ceil(n / 8));
+  ds.forEach((d) => { by[(d - first) >> 3] |= 1 << ((d - first) & 7); });
+  return 'MT1.' + first.toString(36) + '.' + btoa(String.fromCharCode(...by));
+}
+// Nhập = gộp thêm các ngày chưa có (không xóa nhật ký hiện tại). Trả về số ngày mới, hoặc -1 nếu mã sai.
+function importCode(c) {
+  const m = /^MT1\.([0-9a-z]+)\.([A-Za-z0-9+/=]+)$/.exec(String(c).trim());
+  if (!m) return -1;
+  const first = parseInt(m[1], 36); let raw; try { raw = atob(m[2]); } catch (e) { return -1; }
+  if (!(first > 10000 && first < 60000) || raw.length > 4000) return -1;
+  let added = 0; const have = new Set(log);
+  for (let i = 0; i < raw.length * 8; i++) if ((raw.charCodeAt(i >> 3) >> (i & 7)) & 1) { const s = dfrom(first + i); if (!have.has(s)) { log.push(s); have.add(s); added++; } }
+  try { localStorage.setItem(LKEY, JSON.stringify(log)); } catch (e) {}
+  return added;
+}
+
+/* ---------- Khởi tạo ---------- */
+if (NATIVE) {
+  Native.init().catch(() => {});
+  $('vol').style.display = 'none';
+  document.querySelector('.hint').textContent = 'Chuông phát bằng báo thức hệ thống nên vẫn kêu khi khóa màn hình. Âm lượng theo nút Thông báo của máy.';
+}
+$('bell').innerHTML = Object.entries(BELLS).map(([k, b]) => '<option value="' + k + '">' + b.n + '</option>').join('');
+$('dur').value = cfg.duration; $('ses').value = cfg.sessions; $('int').value = cfg.interval;
+$('snd').checked = cfg.sound; $('vol').value = cfg.volume; $('bell').value = cfg.bell; total();
+paintTree();
+$('bkx').onclick = () => {
+  const c = exportCode(); $('bk').value = c; $('bk').select();
+  $('bkm').textContent = c ? 'Hãy sao chép toàn bộ mã trong ô trên và lưu ở nơi an toàn (ghi chú, tin nhắn cho chính mình).' : 'Chưa có nhật ký để sao lưu.';
+  if (c) { try { navigator.clipboard.writeText(c).then(() => { $('bkm').textContent = 'Đã sao chép mã sao lưu. Hãy dán vào nơi an toàn.'; }, () => {}); } catch (e) {} }
+};
+$('bki').onclick = () => {
+  const n = importCode($('bk').value);
+  $('bkm').textContent = n < 0 ? 'Mã không hợp lệ.' : 'Đã nhập xong, thêm ' + n + ' ngày mới.';
+  if (n >= 0) paintTree();
+};
+$('start').onclick = start; $('stop').onclick = stop; $('pv').onclick = preview;
+$('pause').onclick = () => (S && S.paused ? resume() : pause());
+$('back').onclick = () => { show('cfg'); paintTree(); };
+['dur', 'ses', 'int'].forEach((i) => $(i).addEventListener('input', total));
+$('bell').onchange = (e) => { cfg.bell = e.target.value; save(); preview(); };
+$('snd').onchange = (e) => { cfg.sound = e.target.checked; save(); vol(); };
+$('vol').oninput = (e) => { cfg.volume = parseFloat(e.target.value); save(); vol(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { paintTree(); if (S) { tick(); if (!S.paused) lock(); } } });
+})();
+</script>
+</body>
+</html>
